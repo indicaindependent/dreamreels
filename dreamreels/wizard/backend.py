@@ -57,10 +57,10 @@ class WizardBackend(QObject):
         self._ge = _ge; prev = _gs.load()
         self.band = prev.get("band") or cfg.get("guard", {}).get("band", "grownups"); self.motion = cfg.get("look", {}).get("motion", "full")
         self.profile = _ge.Profile.from_json(prev.get("profile") or {}); self._cards = []; self._round = 0; self._suggest = []
-        self.edition = ""
+        self.edition = ""; self._ed_lanes = []
         try:
             ed = _ge.preset("edition")   # private editions ship a preset; the public build has none
-            self.edition = ed.get("name", ""); self.profile = _ge.Profile.from_json(ed["profile"]); self.band = ed.get("band", self.band)
+            self.edition = ed.get("name", ""); self.profile = _ge.Profile.from_json(ed["profile"]); self.band = ed.get("band", self.band); self._ed_lanes = ed.get("lanes") or []
             if ed.get("theme"): self.theme = ed["theme"]
         except Exception: pass
     # ---- steps ----
@@ -249,11 +249,15 @@ class WizardBackend(QObject):
     @Property("QVariantList", notify=changed)
     def tasteTop(self): return [self._ge.label(t) for t in self.profile.top(5)]
     @Property("QVariantList", notify=changed)
-    def channels(self): return [{"name": l["name"], "hints": ", ".join(l["query_hints"])} for l in self._ge.lanes(self.profile)] if self.profile.vector() else []
+    def channels(self): return [{"name": l["name"], "hints": ", ".join(l["query_hints"])} for l in self._lanes()] if self.profile.vector() else []
+    def _lanes(self):
+        """An edition's curated channels come first; the Genie adds its own after them, without repeating a name."""
+        own = self._ge.lanes(self.profile); names = {l["name"] for l in self._ed_lanes}
+        return (list(self._ed_lanes) + [l for l in own if l["name"] not in names])[:10] if self._ed_lanes else own
     def _save_taste(self):
         from ..genie import store as _gs
         if not self.profile.vector(): return
-        _gs.save({"version": 1, "band": self.band, "profile": self.profile.to_json(), "lanes": self._ge.lanes(self.profile), "edition": self.edition})
+        _gs.save({"version": 1, "band": self.band, "profile": self.profile.to_json(), "lanes": self._lanes(), "edition": self.edition})
     @Slot(result=bool)
     def writePlan(self):
         cfg = self.cfg
