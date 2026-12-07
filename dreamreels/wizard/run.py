@@ -2,7 +2,7 @@ from __future__ import annotations
 import argparse, os, sys
 from pathlib import Path
 def main(cfg: dict, argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="dreamreels wizard"); ap.add_argument("--screenshot"); ap.add_argument("--after", type=int, default=1500); ap.add_argument("--step", type=int, default=0); ap.add_argument("--theme"); ap.add_argument("--windowed", action="store_true")
+    ap = argparse.ArgumentParser(prog="dreamreels wizard"); ap.add_argument("--screenshot"); ap.add_argument("--after", type=int, default=1500); ap.add_argument("--step", type=int, default=0); ap.add_argument("--theme"); ap.add_argument("--windowed", action="store_true"); ap.add_argument("--fullscreen", action="store_true")
     a, _ = ap.parse_known_args(argv); shot = bool(a.screenshot)
     if shot: os.environ.setdefault("QT_QPA_PLATFORM", "offscreen"); os.environ.setdefault("QT_QUICK_BACKEND", "software")
     from PySide6.QtCore import QObject, Property, QTimer, QUrl
@@ -20,7 +20,7 @@ def main(cfg: dict, argv=None) -> int:
     class App(QObject):
         version = Property(str, lambda s: __version__, constant=True); githubUrl = Property(str, lambda s: GITHUB_URL, constant=True)
         badgeUrl = Property(str, lambda s: QUrl.fromLocalFile(str(badge_path)).toString(), constant=True); badgeText = Property(str, lambda s: BADGE_TEXT, constant=True)
-        kiosk = Property(bool, lambda s: not a.windowed and not shot, constant=True)
+        kiosk = Property(bool, lambda s: not a.windowed and not shot and (sys.platform != "win32" or a.fullscreen), constant=True)  # v3: windowed on Windows
     theme = Theme(a.theme or cfg["meta"].get("theme", "midnight")); wiz = WizardBackend(cfg); appobj = App()
     wiz.changed.connect(lambda: theme.load(wiz.theme) if theme.name != wiz.theme else None)
     engine = QQmlApplicationEngine(); engine._keep = (theme, wiz, appobj)

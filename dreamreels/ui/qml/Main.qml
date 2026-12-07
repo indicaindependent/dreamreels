@@ -6,7 +6,8 @@ import "components"
 Window {
     id: win
     visible: true
-    width: 1920; height: 1080
+    width: app.kiosk ? 1920 : 1280; height: app.kiosk ? 1080 : 720
+    minimumWidth: 854; minimumHeight: 480
     color: theme.bg
     title: "DreamReels"
     visibility: app.kiosk ? Window.FullScreen : Window.Windowed
@@ -28,7 +29,6 @@ Window {
         {id: "sesame", label: "Sesame Street", icon: "toon"},
         {id: "toontown", label: "Toon Town", icon: "toon"},
         {id: "nas", label: "NAS", icon: "folder"},
-        {id: "youtube", label: "YouTube", icon: "youtube"},
         {id: "music", label: "Music", icon: "music"},
         {id: "search", label: "Search", icon: "search"},
         {id: "dreamy", label: "Dreamy", icon: "chat"},

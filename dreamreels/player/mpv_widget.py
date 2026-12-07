@@ -34,6 +34,13 @@ def _get_proc_address(_, name):
     return int(ctx.getProcAddress(name.encode("utf-8")))
 
 
+import os as _os, sys as _sys
+_LITE = _os.environ.get("DREAMREELS_VIDEO_PROFILE", "lite" if _sys.platform == "win32" else "tv") != "tv"
+
+def _mpv_log(level, prefix, text):
+    try: log.log(40 if level in ("fatal", "error") else 30, "mpv[%s] %s", prefix, str(text).rstrip())
+    except Exception: pass
+
 class MpvRenderer(QQuickFramebufferObject.Renderer):
     def __init__(self, obj):
         super().__init__()
@@ -73,7 +80,7 @@ class MpvObject(QQuickFramebufferObject):
         self.setMirrorVertically(True)
         # the actual mpv player — vo=libmpv so it renders through our FBO, not its own window
         from ..core.tools import ytdlp_path
-        _yt = ytdlp_path()
+        _yt = None   # v3: YouTube removed; mpv never runs yt-dlp
         self.mpv = mpv.MPV(
             vo="libmpv",
             hwdec="auto-safe",
@@ -82,7 +89,8 @@ class MpvObject(QQuickFramebufferObject):
             user_agent="DreamReels/2.1 (+github.com/indicaindependent/dreamreels)",
             keep_open="no",
             cache="yes",
-            demuxer_max_bytes="150MiB",
+            demuxer_max_bytes=("64MiB" if _LITE else "150MiB"),
+            log_handler=_mpv_log, loglevel="warn",   # v3: libmpv warnings and errors land in player.log
             input_default_bindings=False,
             osc=False,
         )
@@ -111,6 +119,12 @@ class MpvObject(QQuickFramebufferObject):
             "background": "color",                    # transparent visualizer output over black, never the checkerboard tiles
             "background-color": "#000000",
         }
+        if _LITE:   # v3: Windows desktop profile. The TV profile's scalers, interpolation and display-resample
+            # are GPU-heavy and lock timing to the display; on a desktop they cost the most and help the least.
+            tuned.update({"scale": "spline36", "cscale": "bilinear", "dscale": "bilinear", "deband": "no",
+                          "video-sync": "audio", "interpolation": "no", "demuxer-readahead-secs": "20", "cache-secs": "30"})
+            tuned.pop("tscale", None)
+        log.info("mpv profile: %s", "lite (desktop)" if _LITE else "tv")
         applied, rejected = [], []
         for k, v in tuned.items():
             try: self.mpv[k] = v; applied.append(k)

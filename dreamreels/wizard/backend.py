@@ -55,7 +55,8 @@ class WizardBackend(QObject):
         for s in STEPS:
             sid = s[0]
             if sid in ("pd", "strict") and not self.sel["publicdomain"]: continue
-            if sid in ("chan83", "toontown", "nas", "youtube") and not self.sel[sid]: continue
+            if sid == "youtube": continue   # v3: YouTube removed
+            if sid in ("chan83", "toontown", "nas") and not self.sel[sid]: continue
             if sid == "nas" and IS_WINDOWS: continue   # Windows: map the drive in Explorer instead
             out.append(s)
         return out

@@ -6,7 +6,8 @@ import "components/Icons.js" as Icons
 
 Window {
     id: win
-    visible: true; width: 1920; height: 1080; color: theme.bg; title: "DreamReels setup"
+    visible: true; width: app.kiosk ? 1920 : 1280; height: app.kiosk ? 1080 : 720
+    minimumWidth: 854; minimumHeight: 480; color: theme.bg; title: "DreamReels setup"
     visibility: app.kiosk ? Window.FullScreen : Window.Windowed
     QtObject { id: ui; property real s: Math.min(win.width / 1920, win.height / 1080); property real safe: 0.05 * win.width }
 
@@ -53,7 +54,7 @@ Window {
 
     // ---- step bodies ----
     Component { id: welcome; Column { spacing: 22 * ui.s
-        Text { width: parent.width; text: "A 10-foot player for your living room: public-domain cinema, anthology TV, classic cartoons, your own NAS, and the YouTube channels you actually follow."; color: theme.text; wrapMode: Text.WordWrap; font.family: theme.fontBody; font.pixelSize: 30 * ui.s; lineHeight: 1.3 }
+        Text { width: parent.width; text: "A 10-foot player for your living room: public-domain cinema, anthology TV, classic cartoons and your own NAS."; color: theme.text; wrapMode: Text.WordWrap; font.family: theme.fontBody; font.pixelSize: 30 * ui.s; lineHeight: 1.3 }
         Text { width: parent.width; text: "Use the arrow keys, a game controller, or the mouse. Nothing is installed or changed until the last step."; color: theme.muted; wrapMode: Text.WordWrap; font.family: theme.fontBody; font.pixelSize: 26 * ui.s }
         Text { width: parent.width; text: "Free and open source. Created with Creative Clarity by Indica Independent Media."; color: theme.muted; wrapMode: Text.WordWrap; font.family: theme.fontBody; font.pixelSize: 22 * ui.s } } }
     Component { id: sources; Flow { width: parent.width; spacing: 24 * ui.s
@@ -61,7 +62,7 @@ Window {
         BigToggleCard { title: "Channel 83"; icon: "tv"; blurb: "Anthology TV: Twilight Zone, Outer Limits, Hitchcock and more."; on: wiz.sources.chan83; onClicked: wiz.toggleSource("chan83") }
         BigToggleCard { title: "Toon Town"; icon: "toon"; blurb: "Classic cartoons by studio: Fleischer, Iwerks, Lantz, UPA."; on: wiz.sources.toontown; onClicked: wiz.toggleSource("toontown") }
         BigToggleCard { visible: !wiz.isWindows; title: "Your NAS"; icon: "folder"; blurb: "Movies, shows and music on your own network drives."; on: wiz.sources.nas; onClicked: wiz.toggleSource("nas") }
-        BigToggleCard { title: "YouTube"; icon: "youtube"; blurb: "The channels you follow, in a native ad-free player."; on: wiz.sources.youtube; onClicked: wiz.toggleSource("youtube") } } }
+ } }
     Component { id: pd; Column { spacing: 26 * ui.s; width: parent.width
         Text { text: "Decades"; color: theme.muted; font.family: theme.fontBody; font.weight: Font.Bold; font.pixelSize: 22 * ui.s; font.letterSpacing: 2 }
         Flow { width: parent.width; spacing: 14 * ui.s; Repeater { model: wiz.decadeList; Chip { label: modelData.label; on: modelData.on; onClicked: wiz.toggleDecade(modelData.v) } } }

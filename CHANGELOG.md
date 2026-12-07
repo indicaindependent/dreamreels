@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.0a1 (branch v3-windows, not released)
+
+Windows stability pass, first step of DreamReels 3.
+- Opens in a normal resizable window (1280x720, minimum 854x480) on Windows. F11 or `--fullscreen` for full screen.
+- Lighter video profile on Windows: simpler scalers, no frame interpolation, audio-locked timing, smaller buffers. Set DREAMREELS_VIDEO_PROFILE=tv for the old profile.
+- The diagnostics server is off by default on Windows and listens on 127.0.0.1 only when enabled (it was 0.0.0.0).
+- Logging: crash.log for hard crashes (faulthandler), unhandled exceptions from every thread, libmpv warnings in player.log. `DreamReels.exe logs` and a Start-menu shortcut "DreamReels - Collect logs" zip the log folder to the Desktop (config is left out because it can hold tokens).
+- YouTube is switched off and hidden (menu, setup, player). The code removal follows.
+
 ## 2.1.0 (November 2026)
 * Small "Created with Creative Clarity" credit pill (Indica Independent Media) replaces the large corner badge.
 * New reel logo and two-tone wordmark.

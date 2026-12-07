@@ -9,7 +9,7 @@ def _smoke(out_path: str) -> int:
     def check(name, good, note=""):
         nonlocal ok; ok = ok and bool(good); lines.append(("OK   " if good else "FAIL ") + name + (f"  {note}" if note else ""))
     try:
-        from dreamreels import __version__; check("version", __version__.startswith("2."), f"dreamreels {__version__}")
+        from dreamreels import __version__; check("version", __version__.startswith("3."), f"dreamreels {__version__}")
         from dreamreels.core import paths
         qml = paths.REPO_ROOT / "dreamreels" / "ui" / "qml" / "Main.qml"
         check("bundled QML", qml.is_file(), str(qml)); check("bundled assets", (paths.ASSETS / "app" / "dreamreels.ico").is_file(), str(paths.ASSETS))

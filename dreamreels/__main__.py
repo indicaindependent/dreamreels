@@ -20,8 +20,11 @@ def main(argv=None) -> int:
     v = sub.add_parser("verify-url", help="decode-proof one URL"); v.add_argument("url")
     d = sub.add_parser("dreamy", help="ask Dreamy from the terminal"); d.add_argument("text", nargs="+")
     sub.add_parser("apply", help="root half of setup (sudo)")
+    sub.add_parser("logs", help="zip the log folder to the Desktop, ready to send back")
     a, rest = ap.parse_known_args(argv)
-    log = logmod.setup()
+    log = logmod.setup(); logmod.install_crash_handlers(log)
+    if a.cmd == "logs":
+        print(logmod.bundle_logs()); return 0
     if a.cmd == "migrate-db":
         print(f"schema v{db.migrate()} at {db.DB_FILE}"); return 0
     if a.cmd == "badge":

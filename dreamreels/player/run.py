@@ -7,7 +7,7 @@ from .. import __version__
 def main(cfg: dict, argv=None) -> int:
     ap = argparse.ArgumentParser(prog="dreamreels player")
     ap.add_argument("--screenshot"); ap.add_argument("--after", type=int, default=1500); ap.add_argument("--size", default="1920x1080")
-    ap.add_argument("--theme"); ap.add_argument("--windowed", action="store_true"); ap.add_argument("--no-video", action="store_true"); ap.add_argument("--zone", default="rails"); ap.add_argument("--lane", default=""); ap.add_argument("--dreamy", default="")
+    ap.add_argument("--theme"); ap.add_argument("--windowed", action="store_true"); ap.add_argument("--fullscreen", action="store_true"); ap.add_argument("--no-video", action="store_true"); ap.add_argument("--zone", default="rails"); ap.add_argument("--lane", default=""); ap.add_argument("--dreamy", default="")
     a, _ = ap.parse_known_args(argv)
     shot = bool(a.screenshot)
     if shot:
@@ -69,7 +69,7 @@ def main(cfg: dict, argv=None) -> int:
         qr_path = badge_path
     class App(QObject):
         changed = Signal()
-        def __init__(s): super().__init__(); s._kiosk = not a.windowed and not shot and cfg["meta"].get("input_mode") != "windowed"
+        def __init__(s): super().__init__(); s._kiosk = (not a.windowed and not shot and cfg["meta"].get("input_mode") != "windowed" and (sys.platform != "win32" or a.fullscreen or cfg["meta"].get("start_fullscreen") is True))  # v3: Windows opens in a normal resizable window; F11 or --fullscreen for full screen
         version = Property(str, lambda s: __version__, constant=True)
         githubUrl = Property(str, lambda s: GITHUB_URL, constant=True)
         badgeText = Property(str, lambda s: BADGE_TEXT, constant=True)
@@ -99,12 +99,14 @@ def main(cfg: dict, argv=None) -> int:
     if not engine.rootObjects():
         print("QML failed to load", file=sys.stderr); return 2
     win = engine.rootObjects()[0]
-    if not shot and not os.environ.get("DREAMREELS_NO_OBSERVE"):
+    _ocfg = cfg.get("observe", {}) if isinstance(cfg.get("observe"), dict) else {}
+    _obs_on = _ocfg.get("enabled", sys.platform != "win32")   # v3: the diagnostics server is off by default on Windows
+    if not shot and _obs_on and not os.environ.get("DREAMREELS_NO_OBSERVE"):
         from .observe import Observatory
         from ..core.paths import LOG_DIR
         try:
             ocfg = cfg.get("observe", {}) if isinstance(cfg.get("observe"), dict) else {}
-            engine._obs = Observatory(app, win, backend, cfg, LOG_DIR / "player.log", __version__, host=ocfg.get("host", "0.0.0.0"), port=int(ocfg.get("port", 8474)))
+            engine._obs = Observatory(app, win, backend, cfg, LOG_DIR / "player.log", __version__, host=ocfg.get("host", "127.0.0.1"), port=int(ocfg.get("port", 8474)))
             engine._obs.start()
         except Exception as e:
             plog.error("observatory failed to start: %r", e)

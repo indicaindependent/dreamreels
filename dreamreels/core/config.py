@@ -24,7 +24,9 @@ def _merge(base: dict, over: dict) -> dict:
 def load() -> dict[str, Any]:
     if CONFIG_FILE.exists():
         with CONFIG_FILE.open("rb") as f:
-            return _merge(DEFAULTS, tomllib.load(f))
+            cfg = _merge(DEFAULTS, tomllib.load(f))
+        cfg["sources"]["youtube"] = False   # v3: YouTube is removed from DreamReels
+        return cfg
     return _merge(DEFAULTS, {})
 
 def _fmt(v: Any) -> str:

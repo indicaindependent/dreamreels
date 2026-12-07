@@ -32,11 +32,21 @@ def install(start_at_login: bool = False) -> list[Path]:
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
                            capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if r.returncode == 0 and lnk.exists(): made.append(lnk)
+    # v3: one Start-menu shortcut that zips the logs to the Desktop
+    logs_lnk = _folders(False)[0] / "DreamReels - Collect logs.lnk"
+    lp = prog; la = "logs" if getattr(sys, "frozen", False) else "-m dreamreels logs"
+    ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + _ps_quote(logs_lnk) + ");"
+          "$s.TargetPath=" + _ps_quote(lp) + ";$s.Arguments=" + _ps_quote(la) + ";$s.IconLocation=" + _ps_quote(lp + ",0") + ";"
+          "$s.Description='Zip DreamReels logs to the Desktop';$s.Save()")
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                       capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if r.returncode == 0 and logs_lnk.exists(): made.append(logs_lnk)
     return made
 
 def remove() -> list[Path]:
     gone = []
     for folder in _folders(True):
-        lnk = folder / "DreamReels.lnk"
-        if lnk.exists(): lnk.unlink(); gone.append(lnk)
+        for name in ("DreamReels.lnk", "DreamReels - Collect logs.lnk"):
+            lnk = folder / name
+            if lnk.exists(): lnk.unlink(); gone.append(lnk)
     return gone
