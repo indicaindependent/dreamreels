@@ -139,6 +139,16 @@ class Backend(QObject):
         if cw: rails.append({"id": "continue", "label": "Continue Watching", "model": self._model("continue", cw)})
         rp = self._items("SELECT i.* FROM items i JOIN state s ON s.uid=i.uid WHERE s.last_played IS NOT NULL AND i.blocked=0 ORDER BY s.last_played DESC LIMIT 30")   # v2.1.0
         if rp: rails.append({"id": "recent", "label": "Recently Played", "model": self._model("recent", rp)})
+        try:   # v3: Taste Genie channels first. Only verified items, matched on genres/title words; empty channels stay hidden
+            from ..genie.store import load as _taste
+            for ln in (_taste().get("lanes") or [])[:8]:
+                hs = [h for h in (ln.get("query_hints") or []) if h][:3]
+                if not hs: continue
+                where = " OR ".join(["LOWER(COALESCE(genres,'')) LIKE ? OR LOWER(title) LIKE ? OR LOWER(COALESCE(blurb,'')) LIKE ?"] * len(hs))
+                args = [x for h in hs for x in (f"%{h}%", f"%{h}%", f"%{h}%")]
+                its = self._items(f"SELECT * FROM items WHERE verified=1 AND blocked=0 AND trailer=0 AND ({where}) ORDER BY downloads DESC, added DESC LIMIT 30", tuple(args))
+                if its: rails.append({"id": f"taste:{ln['name']}", "label": ln["name"], "model": self._model(f"taste:{ln['name']}", its)})
+        except Exception as _e: log.info("taste rails skipped: %s", _e)
         enabled = self.cfg.get("sources", {})
         order = [("nas", "My NAS", "nas"), ("pd", "Public Domain", "publicdomain"), ("chan83", "Channel 83", "chan83"), ("gameshow", "Game Shows", "gameshow"), ("nick90s", "90s Nick", "nick90s"), ("sesame", "Classic Sesame Street", "sesame"), ("toontown", "Toon Town", "toontown"), ("youtube", "YouTube", "youtube"), ("music", "Music", "nas")]
         for src, label, cfgkey in order:

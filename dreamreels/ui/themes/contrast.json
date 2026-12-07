@@ -1,0 +1,1 @@
+{"name":"contrast","label":"High Contrast","mood":"Maximum legibility","bg":"#000000","surface":"#121212","surface2":"#1E1E1E","text":"#FFFFFF","muted":"#E0E0E0","accent":"#FFD400","accent2":"#00E5FF","focus":"#FFD400","focusInner":"#000000","danger":"#F87171","ok":"#34D399","fontDisplay":"Outfit","fontBody":"Inter","radius":12,"focusScale":1.06,"glow":false,"heroGradient":true}

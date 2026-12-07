@@ -16,6 +16,11 @@ TOON = ["Fleischer", "Ub Iwerks", "Van Beuren", "US War Dept / WB", "Walter Lant
 
 STEPS = [  # id, title, Dreamy pose, Dreamy line
     ("welcome", "Welcome", "celebrate", "Hi, I'm Dreamy. I'll set up your DreamReels in a few short steps. Nothing touches your system until you say so at the end."),
+    ("who", "Who's watching?", "point", "Who will mostly watch here? This only sets a content guard. Nothing about you is stored."),
+    ("skin", "Your look", "celebrate", "Pick a look, or make your own from one colour. Every option is checked so text stays easy to read."),
+    ("taste", "Name something you love", "think", "Type a show or movie you love, or tap a feeling. I'll learn what you like about it."),
+    ("genie", "The Taste Genie", "celebrate", "Tell me Love it or Not for me. Each round gets closer. Stop whenever you like."),
+    ("channels", "Your channels", "point", "Here are your channels. They fill with things that really play on archive.org; nothing is labelled Play until it decodes."),
     ("sources", "Pick your sources", "point", "Where should your movies come from? Pick as many as you like. You can add more later."),
     ("pd", "Public Domain", "think", "Archive.org holds thousands of classic films. Tell me the decades and genres you love and I'll go find them, verify they actually play, and keep growing your library every night."),
     ("strict", "Strict public domain", "think", "ON keeps only films published in 1930 or earlier, or ones archive.org marks public domain. OFF shows everything archive.org will stream, including grey-area uploads."),
@@ -23,7 +28,6 @@ STEPS = [  # id, title, Dreamy pose, Dreamy line
     ("toontown", "Toon Town", "celebrate", "Classic cartoons by studio. Pick the ones you want and I'll map every short."),
     ("nas", "Your NAS", "think", "I'll look around your network for shared drives. Pick the ones with your movies and music. Mounting happens in the final step, with your password."),
     ("tmdb", "Movie database key", "think", "Posters and descriptions come from TMDB. It's free: get a Read Access Token at themoviedb.org/settings/api and paste it here. You can skip and add it later."),
-    ("skin", "Choose a look", "celebrate", "Three skins. Pick the one that feels like your living room."),
     ("shortcuts", "Shortcuts", "think", "I'll put DreamReels in your Start menu and on your Desktop. I can also start it each time you sign in to Windows.")
     if IS_WINDOWS else
     ("user", "System user", "think", "I'll create a 'dreamreels' user that logs in automatically and starts the player. A password is optional."),
@@ -48,6 +52,17 @@ class WizardBackend(QObject):
         self.theme = cfg["meta"].get("theme", "midnight"); self.username = "dreamreels"; self.password = ""; self.start_at_login = False
         self.nas_hosts: list[dict] = []; self.nas_picked: set[str] = set(); self.nas_scanning = False
         self._mascot_cache = {}; self._build_lines: list[str] = []; self._building = False; self._built = False
+        # v3 Taste Genie state
+        from ..genie import engine as _ge, store as _gs
+        self._ge = _ge; prev = _gs.load()
+        self.band = prev.get("band") or cfg.get("guard", {}).get("band", "grownups"); self.motion = cfg.get("look", {}).get("motion", "full")
+        self.profile = _ge.Profile.from_json(prev.get("profile") or {}); self._cards = []; self._round = 0; self._suggest = []
+        self.edition = ""
+        try:
+            ed = _ge.preset("edition")   # private editions ship a preset; the public build has none
+            self.edition = ed.get("name", ""); self.profile = _ge.Profile.from_json(ed["profile"]); self.band = ed.get("band", self.band)
+            if ed.get("theme"): self.theme = ed["theme"]
+        except Exception: pass
     # ---- steps ----
     def _active_steps(self):
         out = []
@@ -184,13 +199,69 @@ class WizardBackend(QObject):
         if IS_WINDOWS: L.append(("Shortcuts", "Start menu + Desktop" + (" + start when I sign in" if self.start_at_login else "")))
         else: L.append(("System", f"user '{self.username}' {'with' if self.password else 'without'} password · autologin · player service · reboot (root step)"))
         return [{"k": k, "v": v} for k, v in L]
+    # ---- v3 Taste Genie ----
+    @Property(str, notify=changed)
+    def watchBand(self): return self.band
+    @Slot(str)
+    def setBand(self, b): self.band = b; self.changed.emit()
+    @Property(bool, notify=changed)
+    def calm(self): return self.motion == "calm"
+    @Slot()
+    def toggleCalm(self): self.motion = "full" if self.motion == "calm" else "calm"; self.changed.emit()
+    @Property("QVariantList", constant=True)
+    def accentChoices(self): return ["#E11D48", "#F97316", "#F59E0B", "#84CC16", "#10B981", "#06B6D4", "#3B82F6", "#6366F1", "#A855F7", "#EC4899", "#F43F5E", "#94A3B8"]
+    @Slot(str)
+    def makeItMine(self, accent):
+        from ..ui.theme import save_custom
+        save_custom(accent); self.theme = "custom"; self._mascot_cache.clear(); self.changed.emit()
+    @Property(str, notify=changed)
+    def editionName(self): return self.edition
+    @Property("QVariantList", notify=changed)
+    def suggestions(self): return [{"id": a["id"], "t": a["t"], "y": a.get("y") or ""} for a in self._suggest]
+    @Slot(str)
+    def typeTaste(self, text): self._suggest = self._ge.find(text, 8); self.changed.emit()
+    @Slot(int)
+    def seedTitle(self, aid):
+        a = next((x for x in self._ge.atlas() if x["id"] == aid), None)
+        if a: self.profile.seed(a); self._suggest = []; self.toast.emit(f"Got it: {a['t']}"); self._deal(); self.changed.emit()
+    @Slot(str)
+    def tapFeeling(self, name): self.profile.feeling(name); self.toast.emit(f"Noted: {name}"); self._deal(); self.changed.emit()
+    @Property("QVariantList", constant=True)
+    def feelings(self): return list(self._ge.FEELINGS)
+    @Property("QVariantList", notify=changed)
+    def seeds(self): return list(self.profile.seeds)
+    def _deal(self):
+        self._cards = [dict(c, verdict="") for c in self._ge.recommend(self.profile, k=8, band=self.band)]
+    @Property("QVariantList", notify=changed)
+    def cards(self): return [{"id": c["id"], "t": c["t"], "y": c.get("y") or "", "why": ", ".join(c.get("why") or []), "surprise": bool(c.get("surprise")), "verdict": c.get("verdict", "")} for c in self._cards]
+    @Property(int, notify=changed)
+    def genieRound(self): return self._round + 1
+    @Slot(int, str)
+    def judge(self, aid, verdict):
+        for c in self._cards:
+            if c["id"] == aid and not c.get("verdict"):
+                c["verdict"] = verdict
+                if verdict == "love": self.profile.love(c)
+                elif verdict == "nope": self.profile.nah(c)
+        self.changed.emit()
+    @Slot()
+    def nextRound(self): self._round += 1; self._deal(); self.changed.emit()
+    @Property("QVariantList", notify=changed)
+    def tasteTop(self): return [self._ge.label(t) for t in self.profile.top(5)]
+    @Property("QVariantList", notify=changed)
+    def channels(self): return [{"name": l["name"], "hints": ", ".join(l["query_hints"])} for l in self._ge.lanes(self.profile)] if self.profile.vector() else []
+    def _save_taste(self):
+        from ..genie import store as _gs
+        if not self.profile.vector(): return
+        _gs.save({"version": 1, "band": self.band, "profile": self.profile.to_json(), "lanes": self._ge.lanes(self.profile), "edition": self.edition})
     @Slot(result=bool)
     def writePlan(self):
         cfg = self.cfg
         cfg["sources"] = dict(self.sel); cfg["publicdomain"].update({"strict_pd": self.strict, "decades": sorted(self.decades), "genres": sorted(self.genres)})
         cfg["youtube"]["channels"] = list(self.handles); cfg["tmdb"]["read_token"] = self.tmdb; cfg["meta"]["theme"] = self.theme
         cfg["nas"]["mounts"] = sorted(self.nas_picked); cfg["meta"]["setup_complete"] = True
-        cfgmod.save(cfg)
+        cfg.setdefault("look", {})["motion"] = self.motion; cfg.setdefault("guard", {})["band"] = self.band
+        cfgmod.save(cfg); self._save_taste()
         plan = {"version": 1, "written": time.time(), "tmdb_token": self.tmdb, "user": self.username, "password_set": bool(self.password), "start_at_login": self.start_at_login, "mounts": sorted(self.nas_picked), "youtube": self.sel["youtube"], "sources": self.sel, "chan83": sorted(self.chan83), "toontown": sorted(self.toon), "theme": self.theme}
         PLAN_FILE.write_text(json.dumps(plan, indent=2))
         if not IS_WINDOWS: os.chmod(PLAN_FILE, 0o600)

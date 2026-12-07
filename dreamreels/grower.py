@@ -17,7 +17,12 @@ def discover(cfg: dict, limit: int = 40) -> int:
     pd = cfg["publicdomain"]; strict = pd.get("strict_pd", True); n = 0
     c = dbmod.connect()
     try:
-        combos = [(d, g) for d in (pd.get("decades") or [None]) for g in (pd.get("genres") or [None])]
+        genres = list(pd.get("genres") or [])
+        try:   # v3: the Taste Genie's channels add their subjects to discovery (same <=1 req/s budget)
+            from .genie.store import lane_hints
+            genres += [h for h in lane_hints() if h not in genres]
+        except Exception as _e: log.info("taste hints skipped: %s", _e)
+        combos = [(d, g) for d in (pd.get("decades") or [None]) for g in (genres or [None])]
         per = max(5, limit // max(1, len(combos)))
         # Sep 26 2026: discovery had plateaued (2 new PD titles in 7 nights). Cause, measured: every night fetched PAGE 1 of the
         # same downloads-sorted query per combo, so the same top rows were re-seen and skipped. Now a per-combo page cursor

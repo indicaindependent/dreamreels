@@ -17,6 +17,7 @@ def _smoke(out_path: str) -> int:
         from dreamreels.player import mpv_widget
         check("libmpv loads", mpv_widget.mpv is not None, mpv_widget.MPV_IMPORT_ERROR or getattr(mpv_widget.mpv, "__version__", ""))
         import dreamreels.player.run, dreamreels.wizard.run, dreamreels.wizard.win_shortcuts  # noqa: F401
+        from dreamreels.genie import engine as _ge; n = len(_ge.atlas()); check("taste atlas", n > 1000, f"{n} titles")
         check("player + wizard import", True)
     except Exception as e:
         check("import", False, repr(e))

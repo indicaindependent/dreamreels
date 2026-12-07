@@ -6,3 +6,5 @@ __pycache__/
 *.db-shm
 plan.json
 /cache/
+# private editions: their preset never goes in the public repo
+dreamreels/genie/presets/edition.json

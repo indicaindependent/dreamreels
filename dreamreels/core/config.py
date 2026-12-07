@@ -13,6 +13,8 @@ DEFAULTS: dict[str, Any] = {
     "tmdb": {"read_token": ""},
     "dreamy": {"brain": "auto", "ollama_url": "http://127.0.0.1:11434", "model": "qwen2.5:7b", "openai_base": "", "openai_key": ""},
     "grower": {"enabled": True, "max_rps": 1.0, "verify_concurrency": 2},
+    "look": {"motion": "full"},
+    "guard": {"band": "grownups", "pin_hash": ""},
 }
 
 def _merge(base: dict, over: dict) -> dict:

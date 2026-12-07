@@ -10,6 +10,7 @@ VENDOR = os.path.join(SPECPATH, "vendor")
 datas = [
     (os.path.join(ROOT, "dreamreels", "ui"), os.path.join("dreamreels", "ui")),      # QML, JS, skins
     (os.path.join(ROOT, "dreamreels", "data"), os.path.join("dreamreels", "data")),  # lane seeds
+    (os.path.join(ROOT, "dreamreels", "genie"), os.path.join("dreamreels", "genie")), # v3 Taste Atlas, curated traits, edition presets
     (os.path.join(ROOT, "assets"), "assets"),                                        # fonts, icons, Dreamy art
 ]
 binaries = []

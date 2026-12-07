@@ -41,7 +41,7 @@ Window {
         Text { id: title; text: wiz.stepTitle; color: theme.text; font.family: theme.fontDisplay; font.weight: Font.Bold; font.pixelSize: 54 * ui.s }
         Text { anchors.left: title.right; anchors.leftMargin: 20 * ui.s; anchors.baseline: title.baseline; text: "step " + (wiz.index + 1) + " of " + wiz.count; color: theme.muted; font.family: theme.fontBody; font.pixelSize: 24 * ui.s }
         Loader { id: body; anchors.top: title.bottom; anchors.topMargin: 36 * ui.s; width: parent.width; height: parent.height - y
-            sourceComponent: wiz.stepId === "welcome" ? welcome : wiz.stepId === "sources" ? sources : wiz.stepId === "pd" ? pd : wiz.stepId === "strict" ? strict : wiz.stepId === "chan83" ? chan83 : wiz.stepId === "toontown" ? toontown : wiz.stepId === "nas" ? nas : wiz.stepId === "tmdb" ? tmdb : wiz.stepId === "skin" ? skin : wiz.stepId === "user" ? user : wiz.stepId === "shortcuts" ? shortcuts : wiz.stepId === "summary" ? summary : done }
+            sourceComponent: wiz.stepId === "welcome" ? welcome : wiz.stepId === "who" ? who : wiz.stepId === "taste" ? taste : wiz.stepId === "genie" ? genie : wiz.stepId === "channels" ? channels : wiz.stepId === "sources" ? sources : wiz.stepId === "pd" ? pd : wiz.stepId === "strict" ? strict : wiz.stepId === "chan83" ? chan83 : wiz.stepId === "toontown" ? toontown : wiz.stepId === "nas" ? nas : wiz.stepId === "tmdb" ? tmdb : wiz.stepId === "skin" ? skin : wiz.stepId === "user" ? user : wiz.stepId === "shortcuts" ? shortcuts : wiz.stepId === "summary" ? summary : done }
     }
     // nav
     Row { anchors.right: parent.right; anchors.rightMargin: ui.safe + 300 * ui.s; anchors.bottom: parent.bottom; anchors.bottomMargin: 60 * ui.s; spacing: 18 * ui.s
@@ -90,18 +90,65 @@ Window {
         Rectangle { width: parent.width; height: 80 * ui.s; radius: theme.radius; color: theme.surface; border.width: 1; border.color: Qt.rgba(1,1,1,0.10)
             TextField { anchors.fill: parent; anchors.margins: 10 * ui.s; text: wiz.tmdbToken; placeholderText: "Paste your TMDB Read Access Token (starts with eyJ...)"; color: theme.text; placeholderTextColor: theme.muted; font.family: theme.fontBody; font.pixelSize: 26 * ui.s; background: null; onEditingFinished: wiz.setTmdbToken(text) } }
         Text { width: parent.width; text: "themoviedb.org → Settings → API → API Read Access Token. This product uses the TMDB API but is not endorsed or certified by TMDB."; color: theme.muted; wrapMode: Text.WordWrap; font.family: theme.fontBody; font.pixelSize: 22 * ui.s } } }
-    Component { id: skin; Row { spacing: 26 * ui.s
-        Repeater { model: wiz.themeList
-            Item { id: sk; width: 330 * ui.s; height: 420 * ui.s; property var t: modelData
-                Rectangle { anchors.fill: parent; radius: theme.radius; color: sk.t.bg; border.width: sk.t.on ? 4 : 1; border.color: sk.t.on ? theme.accent : Qt.rgba(1,1,1,0.15)
-                    Column { anchors.fill: parent; anchors.margins: 22 * ui.s; spacing: 14 * ui.s
-                        Rectangle { width: parent.width; height: 120 * ui.s; radius: 10; color: sk.t.surface
-                            Row { anchors.centerIn: parent; spacing: 10; Repeater { model: 4; Rectangle { width: 44 * ui.s; height: 66 * ui.s; radius: 6; color: index === 1 ? sk.t.accent : Qt.lighter(sk.t.surface, 1.4); border.width: index === 1 ? 3 : 0; border.color: sk.t.accent2 } } } }
-                        Text { text: sk.t.label; color: sk.t.text; font.family: theme.fontDisplay; font.weight: Font.Bold; font.pixelSize: 30 * ui.s }
-                        Text { width: parent.width; text: sk.t.mood; color: sk.t.text; opacity: 0.7; wrapMode: Text.WordWrap; font.family: theme.fontBody; font.pixelSize: 22 * ui.s }
-                        Row { spacing: 8; Repeater { model: [sk.t.accent, sk.t.accent2, sk.t.surface, sk.t.text]; Rectangle { width: 34 * ui.s; height: width; radius: width / 2; color: modelData; border.width: 1; border.color: Qt.rgba(0,0,0,0.2) } } } } }
-                FocusFrame { active: sk.t.on; radius: theme.radius }
-                MouseArea { anchors.fill: parent; onClicked: wiz.setTheme(sk.t.name) } } } } }
+    Component { id: skin; Column { spacing: 18 * ui.s; width: parent.width
+        Flow { width: parent.width; spacing: 16 * ui.s
+            Repeater { model: wiz.themeList
+                Item { id: sk; width: 200 * ui.s; height: 168 * ui.s; property var t: modelData
+                    Rectangle { anchors.fill: parent; radius: 12 * ui.s; color: sk.t.bg; border.width: sk.t.on ? 4 : 1; border.color: sk.t.on ? theme.accent : Qt.rgba(0.5,0.5,0.5,0.35)
+                        Column { anchors.fill: parent; anchors.margins: 12 * ui.s; spacing: 8 * ui.s
+                            Rectangle { width: parent.width; height: 54 * ui.s; radius: 8 * ui.s; color: sk.t.surface
+                                Row { anchors.centerIn: parent; spacing: 6 * ui.s; Repeater { model: 4; Rectangle { width: 26 * ui.s; height: 38 * ui.s; radius: 4; color: index === 1 ? sk.t.accent : Qt.lighter(sk.t.surface, 1.4) } } } }
+                            Text { width: parent.width; text: sk.t.label; elide: Text.ElideRight; color: sk.t.text; font.family: theme.fontDisplay; font.weight: Font.Bold; font.pixelSize: 21 * ui.s }
+                            Row { spacing: 6 * ui.s; Repeater { model: [sk.t.accent, sk.t.accent2, sk.t.text]; Rectangle { width: 22 * ui.s; height: width; radius: width / 2; color: modelData } } } } }
+                    MouseArea { anchors.fill: parent; onClicked: wiz.setTheme(sk.t.name) } } } }
+        Text { text: "Make it mine: pick one colour"; color: theme.text; font.family: theme.fontBody; font.weight: Font.Bold; font.pixelSize: 24 * ui.s }
+        Row { spacing: 12 * ui.s
+            Repeater { model: wiz.accentChoices
+                Rectangle { width: 52 * ui.s; height: width; radius: width / 2; color: modelData; border.width: 2; border.color: theme.text
+                    MouseArea { anchors.fill: parent; onClicked: wiz.makeItMine(modelData) } } } }
+        Chip { label: wiz.calm ? "Calm motion: on" : "Calm motion: off"; on: wiz.calm; onClicked: wiz.toggleCalm() } } }
+    Component { id: who; Column { spacing: 20 * ui.s; width: parent.width
+        Flow { width: parent.width; spacing: 18 * ui.s
+            Repeater { model: [{k: "kids", n: "Kids", d: "Under 13. Kid-safe picks only."}, {k: "teens", n: "Teens", d: "13 to 17."}, {k: "grownups", n: "Grown-ups", d: "Everything."}, {k: "family", n: "Whole family", d: "Kid-safe picks, for everyone together."}]
+                Rectangle { width: 300 * ui.s; height: 150 * ui.s; radius: 14 * ui.s; color: wiz.watchBand === modelData.k ? theme.surface2 : theme.surface; border.width: wiz.watchBand === modelData.k ? 4 : 1; border.color: wiz.watchBand === modelData.k ? theme.accent : Qt.rgba(0.5,0.5,0.5,0.3)
+                    Column { anchors.fill: parent; anchors.margins: 18 * ui.s; spacing: 8 * ui.s
+                        Text { text: modelData.n; color: theme.text; font.family: theme.fontDisplay; font.weight: Font.Bold; font.pixelSize: 30 * ui.s }
+                        Text { width: parent.width; text: modelData.d; color: theme.muted; wrapMode: Text.WordWrap; font.family: theme.fontBody; font.pixelSize: 20 * ui.s } }
+                    MouseArea { anchors.fill: parent; onClicked: wiz.setBand(modelData.k) } } } }
+        Text { width: parent.width; text: "This only filters suggestions. Nothing about who you are is saved or sent anywhere."; color: theme.muted; wrapMode: Text.WordWrap; font.family: theme.fontBody; font.pixelSize: 20 * ui.s } } }
+    Component { id: taste; Column { spacing: 16 * ui.s; width: parent.width
+        Text { visible: wiz.editionName !== ""; text: "This copy came pre-tuned (" + wiz.editionName + "). Add more if you like, or just press Next."; color: theme.accent; font.family: theme.fontBody; font.pixelSize: 22 * ui.s }
+        Rectangle { width: Math.min(parent.width, 900 * ui.s); height: 70 * ui.s; radius: 12 * ui.s; color: theme.surface; border.width: 2; border.color: theme.accent
+            TextField { id: tq; anchors.fill: parent; anchors.margins: 6 * ui.s; placeholderText: "Type a show or movie you love"; color: theme.text; placeholderTextColor: theme.muted; font.family: theme.fontBody; font.pixelSize: 28 * ui.s; background: Item {}
+                onTextChanged: wiz.typeTaste(text) } }
+        Column { spacing: 6 * ui.s
+            Repeater { model: wiz.suggestions
+                Rectangle { width: Math.min(900 * ui.s, 860 * ui.s); height: 52 * ui.s; radius: 8 * ui.s; color: sm.containsMouse ? theme.surface2 : theme.surface
+                    Text { anchors.verticalCenter: parent.verticalCenter; x: 16 * ui.s; text: modelData.t + (modelData.y ? "  (" + modelData.y + ")" : ""); color: theme.text; font.family: theme.fontBody; font.pixelSize: 24 * ui.s }
+                    MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; onClicked: { wiz.seedTitle(modelData.id); tq.text = "" } } } } }
+        Text { text: "Or tap a feeling:"; color: theme.muted; font.family: theme.fontBody; font.pixelSize: 22 * ui.s }
+        Flow { width: parent.width; spacing: 12 * ui.s; Repeater { model: wiz.feelings; Chip { label: modelData; onClicked: wiz.tapFeeling(modelData) } } }
+        Text { visible: wiz.seeds.length > 0; width: parent.width; wrapMode: Text.WordWrap; text: "You love: " + wiz.seeds.join(", "); color: theme.text; font.family: theme.fontBody; font.pixelSize: 22 * ui.s } } }
+    Component { id: genie; Column { spacing: 14 * ui.s; width: parent.width
+        Text { text: wiz.cards.length ? ("Round " + wiz.genieRound + ". Your taste so far: " + wiz.tasteTop.join(", ")) : "Go back one step and name a show or tap a feeling first."; color: theme.text; font.family: theme.fontBody; font.pixelSize: 22 * ui.s; width: parent.width; wrapMode: Text.WordWrap }
+        Flow { width: parent.width; spacing: 14 * ui.s
+            Repeater { model: wiz.cards
+                Rectangle { width: 380 * ui.s; height: 170 * ui.s; radius: 12 * ui.s; color: modelData.verdict === "love" ? theme.surface2 : theme.surface; opacity: modelData.verdict === "nope" ? 0.45 : 1.0; border.width: modelData.verdict === "love" ? 3 : 1; border.color: modelData.verdict === "love" ? theme.accent : Qt.rgba(0.5,0.5,0.5,0.3)
+                    Column { anchors.fill: parent; anchors.margins: 12 * ui.s; spacing: 6 * ui.s
+                        Text { width: parent.width; elide: Text.ElideRight; text: (modelData.surprise ? "Surprise me: " : "") + modelData.t + (modelData.y ? " (" + modelData.y + ")" : ""); color: theme.text; font.family: theme.fontDisplay; font.weight: Font.Bold; font.pixelSize: 22 * ui.s }
+                        Text { width: parent.width; height: 48 * ui.s; wrapMode: Text.WordWrap; elide: Text.ElideRight; text: "Because: " + modelData.why; color: theme.muted; font.family: theme.fontBody; font.pixelSize: 17 * ui.s }
+                        Row { spacing: 10 * ui.s
+                            Chip { label: "Love it"; on: modelData.verdict === "love"; onClicked: wiz.judge(modelData.id, "love") }
+                            Chip { label: "Not for me"; on: modelData.verdict === "nope"; onClicked: wiz.judge(modelData.id, "nope") } } } } } }
+        Chip { visible: wiz.cards.length > 0; label: "Show me more"; onClicked: wiz.nextRound() } } }
+    Component { id: channels; Column { spacing: 14 * ui.s; width: parent.width
+        Text { width: parent.width; wrapMode: Text.WordWrap; text: wiz.channels.length ? "These become rows on your Home screen. They fill over the next days with titles that really play on archive.org." : "No channels yet: tell the Genie what you like first, or press Next to skip."; color: theme.muted; font.family: theme.fontBody; font.pixelSize: 22 * ui.s }
+        Flow { width: parent.width; spacing: 14 * ui.s
+            Repeater { model: wiz.channels
+                Rectangle { width: 380 * ui.s; height: 110 * ui.s; radius: 12 * ui.s; color: theme.surface; border.width: 1; border.color: theme.accent
+                    Column { anchors.fill: parent; anchors.margins: 14 * ui.s; spacing: 6 * ui.s
+                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; color: theme.text; font.family: theme.fontDisplay; font.weight: Font.Bold; font.pixelSize: 26 * ui.s }
+                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.hints ? "Searches archive.org for: " + modelData.hints : "Filled from your library"; color: theme.muted; font.family: theme.fontBody; font.pixelSize: 17 * ui.s } } } } } } }
     Component { id: user; Column { spacing: 18 * ui.s; width: parent.width
         Rectangle { width: 600 * ui.s; height: 80 * ui.s; radius: theme.radius; color: theme.surface; border.width: 1; border.color: Qt.rgba(1,1,1,0.10)
             TextField { anchors.fill: parent; anchors.margins: 10 * ui.s; text: wiz.userName; color: theme.text; font.family: theme.fontBody; font.pixelSize: 26 * ui.s; background: null; onEditingFinished: wiz.setUserName(text) } }

@@ -27,3 +27,6 @@ dreamreels = "dreamreels.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["dreamreels*"]
+
+[tool.setuptools.package-data]
+"dreamreels.genie" = ["*.json", "presets/*.json"]
