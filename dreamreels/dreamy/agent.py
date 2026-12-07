@@ -1,5 +1,5 @@
 """Dreamy, the tool-using agent. Deterministic: intent parser -> tools -> templated answer + buttons.
-No LLM sits between stranger text (archive.org, YouTube, TMDB) and an action, so nothing on the internet can
+No LLM sits between stranger text (archive.org, TMDB) and an action, so nothing on the internet can
 instruct this player. Every button is one of: PLAY (decode-verified item in the library), CHECK (a candidate
 that must pass verify_decode before it may play), ASK (a follow-up question Dreamy offers).
 Pete's rule (Sep 11 2026): Dreamy returns ONLY working playable buttons and factual film-database answers."""
@@ -10,7 +10,7 @@ from ..metadata.tmdb import TMDB
 from ..sources import archive_org as ia
 
 GENRES = {"noir": "Film-Noir", "film noir": "Film-Noir", "horror": "Horror", "sci-fi": "Sci-Fi", "scifi": "Sci-Fi", "science fiction": "Sci-Fi", "comedy": "Comedy", "comedies": "Comedy", "drama": "Drama", "western": "Western", "westerns": "Western", "mystery": "Mystery", "romance": "Romance", "thriller": "Thriller", "war": "War", "documentary": "Documentary", "cartoon": "Animation", "cartoons": "Animation", "animation": "Animation", "musical": "Musical", "musicals": "Musical"}
-SOURCES = {"public domain": "pd", "archive": "pd", "nas": "nas", "my drive": "nas", "youtube": "youtube", "channel 83": "chan83", "toon town": "toontown", "music": "music"}
+SOURCES = {"public domain": "pd", "archive": "pd", "nas": "nas", "my drive": "nas", "channel 83": "chan83", "toon town": "toontown", "music": "music"}
 STOP = {"find", "me", "movies", "movie", "films", "film", "from", "the", "a", "an", "any", "some", "in", "with", "starring", "by", "directed", "of", "on", "show", "play", "search", "for", "please", "dreamy", "video", "videos", "latest", "newest", "recent", "clip", "was", "were", "is", "did", "does", "has", "have", "what", "who", "which", "tell", "about", "and", "or", "to", "that", "showing", "talking", "at", "it", "s"}
 
 def parse(text: str) -> dict:
@@ -88,16 +88,6 @@ def discover_pd(q: dict, limit=8) -> list[dict]:
     docs = ia.search(" AND ".join(parts), rows=limit)
     return [{"ia_id": d["identifier"], "title": str(d.get("title") or d["identifier"]), "year": int(str(d.get("year") or "0")[:4] or 0) or None} for d in docs if d.get("identifier") and not ia.blocked(d.get("title"))]
 
-def youtube_search(query: str, latest=False, limit=5) -> list[dict]:
-    sp = "EgIIAQ%3D%3D" if latest else None  # upload_date sort (yt-dlp honours ytsearch only; we sort by upload_date ourselves)
-    try:
-        from ..core.tools import ytdlp_path
-        p = subprocess.run([ytdlp_path() or "yt-dlp", "--flat-playlist", "-J", "--no-warnings", f"ytsearch{limit * 2 if latest else limit}:{query}"], capture_output=True, text=True, timeout=45)
-        j = json.loads(p.stdout or "{}")
-    except Exception as e: return [{"error": str(e)[:120]}]
-    ents = [e for e in (j.get("entries") or []) if e and e.get("id")]
-    if latest: ents.sort(key=lambda e: (e.get("upload_date") or e.get("timestamp") or "0"), reverse=True)
-    return [{"video_id": e["id"], "title": e.get("title") or e["id"], "channel": e.get("uploader") or e.get("channel") or "", "url": f"https://www.youtube.com/watch?v={e['id']}", "duration": e.get("duration")} for e in ents[:limit]]
 
 def add_candidate(kind: str, ext_id: str, title: str, year=None, source="pd", url=None) -> str:
     """Insert an UNVERIFIED item so a CHECK button has something to verify and PLAY later."""
@@ -120,16 +110,6 @@ def _describe(q):
 
 def ask(cfg: dict, text: str) -> dict:
     q = parse(text); buttons = []; lines = []
-    if q["youtube"] or q["source"] == "youtube":
-        if not cfg.get("sources", {}).get("youtube", False): return {"text": "The YouTube lane is switched off in setup. Turn it on in Settings and I can search channels and videos.", "buttons": []}
-        hits = youtube_search(q["free"] or q["raw"], latest=q["latest"])
-        if hits and hits[0].get("error"): return {"text": f"YouTube search is not working right now ({hits[0]['error']}). Settings has a Repair YouTube button.", "buttons": [_btn("ask", "Open Settings", query="__settings")]}
-        if not hits: return {"text": f"I could not find any YouTube videos for {q['free'] or q['raw']}.", "buttons": []}
-        lines.append(f"Found {len(hits)} video{'s' if len(hits) != 1 else ''}{' (newest first)' if q['latest'] else ''}. I check each one actually streams before it plays:")
-        for h in hits:
-            uid = add_candidate("video", h["video_id"], h["title"], None, "youtube", h["url"])
-            lines.append(f"• {_clean(h['title'])} — {_clean(h['channel'])}"); buttons.append(_btn("check", _clean(h["title"])[:48], uid=uid))
-        return {"text": "\n".join(lines), "buttons": buttons}
     lib = search_library(q)
     playable = [r for r in lib if r["verified"]]; pending = [r for r in lib if not r["verified"]]
     if q["intent"] == "question" and q.get("person"):

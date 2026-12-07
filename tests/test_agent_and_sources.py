@@ -6,15 +6,12 @@ from dreamreels.core import tools
 
 def test_parse_person_decade_question():
     q = agent.parse("was Orson Welles in any movies from the 1940s?")
-    assert q["intent"] == "question" and q["person"] == "Orson Welles" and q["decade"] == 1940 and not q["youtube"]
+    assert q["intent"] == "question" and q["person"] == "Orson Welles" and q["decade"] == 1940
 
 def test_parse_find_genre_decade():
     q = agent.parse("find me 1940s film noir")
     assert q["intent"] == "find" and q["genre"] == "Film-Noir" and q["decade"] == 1940 and q["person"] is None
 
-def test_parse_youtube_latest():
-    q = agent.parse("find me the latest video showing Trump talking on Air Force One")
-    assert q["youtube"] and q["latest"] and "air force one" in q["free"]
 
 def test_emoji_stripped_from_labels():
     b = agent._btn("check", "\U0001F1FA\U0001F1F8 President speaks \u2705", uid="x")
@@ -33,6 +30,3 @@ def test_verify_decode_negative_control(tmp_path):
     ok, note, dur = ia.verify_decode(str(bogus), frames=4, timeout=30)
     assert ok is False and dur == 0.0 and note
 
-def test_ytdlp_path_is_executable_or_none():
-    p = tools.ytdlp_path()
-    assert p is None or (os.path.isfile(p) and os.access(p, os.X_OK))

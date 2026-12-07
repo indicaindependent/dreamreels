@@ -98,8 +98,7 @@ def verify_decode(url: str, frames: int = 48, timeout: int = 60) -> tuple[bool, 
     fd, logp = tempfile.mkstemp(prefix="dr_mpv_", suffix=".log"); os.close(fd)
     try:
         try:
-            from ..core.tools import mpv_ytdl_opts
-            p = subprocess.run(["mpv", "--no-config", "--vo=null", "--ao=null", "--hwdec=no", "--no-terminal", f"--frames={frames}", f"--user-agent={UA}", "--msg-level=all=v", f"--log-file={logp}", *mpv_ytdl_opts(), url], capture_output=True, text=True, timeout=timeout)
+            p = subprocess.run(["mpv", "--no-config", "--vo=null", "--ao=null", "--hwdec=no", "--no-terminal", f"--frames={frames}", f"--user-agent={UA}", "--msg-level=all=v", f"--log-file={logp}", url], capture_output=True, text=True, timeout=timeout)
         except FileNotFoundError: return False, "mpv missing", 0.0
         except subprocess.TimeoutExpired: return False, f"mpv timeout {timeout}s", 0.0
         try: out = open(logp, errors="replace").read()
@@ -110,11 +109,7 @@ def verify_decode(url: str, frames: int = 48, timeout: int = 60) -> tuple[bool, 
             return False, f"mpv rc={p.returncode} {err[-1][:90]}", 0.0
         dur = 0.0
         try:
-            if re.search(r"youtube\.com|youtu\.be", url):  # ffprobe cannot read a watch page; ask yt-dlp for the metadata duration
-                from ..core.tools import ytdlp_path
-                q = subprocess.run([ytdlp_path() or "yt-dlp", "--no-warnings", "--print", "duration", url], capture_output=True, text=True, timeout=45); dur = float((q.stdout or "0").strip().splitlines()[0] or 0)
-            else:
-                q = subprocess.run(["ffprobe", "-v", "error", "-user_agent", UA, "-show_entries", "format=duration", "-of", "csv=p=0", url], capture_output=True, text=True, timeout=30); dur = float((q.stdout or "0").strip() or 0)
+            q = subprocess.run(["ffprobe", "-v", "error", "-user_agent", UA, "-show_entries", "format=duration", "-of", "csv=p=0", url], capture_output=True, text=True, timeout=30); dur = float((q.stdout or "0").strip() or 0)
         except Exception: pass
         return True, f"decoded {frames} frames @ {vo.group(1)}; duration {dur:.0f}s", dur
     finally:

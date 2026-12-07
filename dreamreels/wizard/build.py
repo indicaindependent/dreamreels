@@ -24,7 +24,7 @@ def run_build(cfg: dict, log=print, launch_player: bool = True) -> dict:
         if src.get("chan83"): r = lanes_seed.install_chan83(c); step("Channel 83 seeded", r["episodes"] > 0, f"{r['shows']} shows, {r['episodes']} episodes queued for decode check")
         if src.get("toontown"): r = lanes_seed.install_toontown(c); step("Toon Town seeded", r["shorts"] > 0, f"{r['series']} series, {r['shorts']} shorts queued for decode check")
         c.close()
-    # 2) root half (user, mounts, yt-dlp, autologin, service). Needs sudo without a password prompt; install.sh grants it.
+    # 2) root half (user, mounts, autologin, service). Needs sudo without a password prompt; install.sh grants it.
     plan_ok = PLAN_FILE.exists()
     if IS_WINDOWS:
         try:
@@ -35,7 +35,7 @@ def run_build(cfg: dict, log=print, launch_player: bool = True) -> dict:
         except Exception as e: step("Shortcuts", False, str(e)[:160])
     elif plan_ok and APPLY.exists():
         rc, txt = _run(["sudo", "-n", str(APPLY), "--no-reboot", "--plan", str(PLAN_FILE)], cwd=str(APPLY.parent.parent), timeout=900)
-        if rc == 0: step("System setup (root)", True, "user, mounts, yt-dlp, autologin, service written")
+        if rc == 0: step("System setup (root)", True, "user, mounts, autologin, service written")
         elif "sudo" in txt.lower() and ("password" in txt.lower() or "not allowed" in txt.lower() or "may not run" in txt.lower()):
             step("System setup (root)", UNIT.exists(), "no passwordless sudo for this user" + (" - service already installed, continuing" if UNIT.exists() else f" - run: sudo {APPLY} --reboot"))
         elif UNIT.exists(): step("System setup (root)", True, "skipped - this user has no sudo, but the service is already installed (" + (txt.strip().splitlines()[-1][:80] if txt.strip() else f"rc={rc}") + ")")

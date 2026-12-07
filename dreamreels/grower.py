@@ -127,15 +127,6 @@ def _cache_art(c, row):
 
 def _verify_one(c, uid):
     row = c.execute("SELECT * FROM items WHERE uid=?", (uid,)).fetchone()
-    if row and row["source"] == "youtube":   # Phase D: YouTube rows have no ia_id; resolve through yt-dlp (node runtime) and decode THAT
-        from .core.tools import yt_direct_url
-        try: direct = yt_direct_url(row["stream_url"])
-        except Exception as e:
-            c.execute("UPDATE items SET verified=0,verified_at=?,verify_note=? WHERE uid=?", (time.time(), f"yt-dlp: {str(e)[:120]}", uid)); return f"yt-dlp: {str(e)[:60]}"
-        ok, note, dur = ia.verify_decode(direct, frames=24, timeout=90)
-        if ok:
-            c.execute("UPDATE items SET verified=1,verified_at=?,verify_note=?,runtime_min=COALESCE(runtime_min,?) WHERE uid=?", (time.time(), f"youtube {note}", int(dur // 60) if dur else None, uid)); return "verified"
-        c.execute("UPDATE items SET verified=0,verified_at=?,verify_note=? WHERE uid=?", (time.time(), note, uid)); return note
     if not row or not row["ia_id"]: return "gone"
     if row["ia_file"] and row["stream_url"]:  # pre-mapped lanes name the exact file: decode THAT first, fall back to the item's other files
         ok, note, dur = ia.verify_decode(row["stream_url"])

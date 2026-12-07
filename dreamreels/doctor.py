@@ -17,14 +17,6 @@ def run(youtube_probe: bool = True) -> int:
     # tools
     for tool in ("mpv", "ffprobe"):
         p = shutil.which(tool); add(0 if p else 2, tool, f"{p} {_v([tool, '--version'])[:40]}" if p else "missing")
-    from .core.tools import ytdlp_path
-    yt = ytdlp_path()
-    if yt:
-        ver = _v([yt, "--version"]); m = re.match(r"(\d{4})\.(\d{2})\.(\d{2})", ver)
-        age = (time.time() - time.mktime((int(m[1]), int(m[2]), int(m[3]), 0, 0, 0, 0, 0, -1))) / 86400 if m else 9999
-        add(0 if age < 60 else 1, "yt-dlp", f"{yt} {ver} ({age:.0f} days old){'' if age < 60 else ' - run sudo dreamreels-apply to refresh'}")
-    else: add(1 if not cfg["sources"].get("youtube") else 2, "yt-dlp", "missing")
-    js = shutil.which("node") or shutil.which("deno"); add(0 if js else (2 if cfg["sources"].get("youtube") else 1), "js runtime", f"{js} {_v([js, '--version'])}" if js else "none (YouTube needs node or deno)")
     # network + archive.org + tmdb (with a bogus-host control)
     def http(url, hdr=None, t=12):
         try:
@@ -51,9 +43,4 @@ def run(youtube_probe: bool = True) -> int:
         finally: c.close()
     else: add(1, "library", "no database yet - run the wizard / import-v1")
     add(0, "poster cache", f"{POSTER_CACHE} files={len(list(POSTER_CACHE.glob('*.jpg'))) if POSTER_CACHE.exists() else 0}")
-    # youtube decode receipt (the only proof that lane works)
-    if youtube_probe and cfg["sources"].get("youtube") and yt and js:
-        from .sources.archive_org import verify_decode
-        ok, note, dur = verify_decode("https://www.youtube.com/watch?v=aqz-KE-bpKQ", frames=24, timeout=90)  # Big Buck Bunny, 10:34, CC-BY
-        add(0 if ok and 600 < dur < 660 else 2, "YouTube decode", f"{note} (expect ~634 s)")
     print(f"\n{'ALL GREEN' if worst == 0 else 'WARNINGS' if worst == 1 else 'SOMETHING IS BROKEN'}"); return worst

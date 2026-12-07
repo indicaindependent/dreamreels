@@ -7,7 +7,7 @@ Windows stability pass, first step of DreamReels 3.
 - Lighter video profile on Windows: simpler scalers, no frame interpolation, audio-locked timing, smaller buffers. Set DREAMREELS_VIDEO_PROFILE=tv for the old profile.
 - The diagnostics server is off by default on Windows and listens on 127.0.0.1 only when enabled (it was 0.0.0.0).
 - Logging: crash.log for hard crashes (faulthandler), unhandled exceptions from every thread, libmpv warnings in player.log. `DreamReels.exe logs` and a Start-menu shortcut "DreamReels - Collect logs" zip the log folder to the Desktop (config is left out because it can hold tokens).
-- YouTube is switched off and hidden (menu, setup, player). The code removal follows.
+- YouTube is removed: no lane, no setup step, no channel tools in Dreamy, no yt-dlp dependency, and mpv never runs yt-dlp. Old YouTube rows in an existing library are simply never shown.
 
 ## 2.1.0 (November 2026)
 * Small "Created with Creative Clarity" credit pill (Indica Independent Media) replaces the large corner badge.

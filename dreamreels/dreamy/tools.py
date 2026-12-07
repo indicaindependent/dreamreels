@@ -20,7 +20,7 @@ GENRES = {"noir": "Film-Noir", "film noir": "Film-Noir", "film-noir": "Film-Noir
           "documentaries": "Documentary", "war": "War", "musical": "Musical", "musicals": "Musical", "animation": "Animation", "cartoon": "Animation", "family": "Family", "fantasy": "Fantasy", "history": "History", "action": "Action"}
 LANES = {"public domain": "pd", "pd": "pd", "archive": "pd", "classic movies": "pd", "nas": "nas", "my nas": "nas", "the nas": "nas", "share": "nas", "network": "nas", "youtube": "youtube", "yt": "youtube",
          "music": "music", "songs": "music", "mp3s": "music", "toon town": "toontown", "toontown": "toontown", "game shows": "gameshow", "game show": "gameshow", "gameshow": "gameshow", "gameshows": "gameshow", "90s nick": "nick90s", "nick": "nick90s", "nickelodeon": "nick90s", "nick90s": "nick90s", "sesame street": "sesame", "sesame": "sesame", "classic sesame street": "sesame", "elmo": "sesame", "big bird": "sesame", "cartoons": "toontown", "channel 83": "chan83", "channel eighty three": "chan83", "anthology": "chan83", "search": "search", "home": "home"}
-LANE_LABEL = {"pd": "Public Domain", "nas": "NAS", "youtube": "YouTube", "music": "Music", "toontown": "Toon Town", "gameshow": "Game Shows", "nick90s": "90s Nick", "sesame": "Classic Sesame Street", "chan83": "Channel 83", "search": "Search", "home": "Home"}
+LANE_LABEL = {"pd": "Public Domain", "nas": "NAS", "music": "Music", "toontown": "Toon Town", "gameshow": "Game Shows", "nick90s": "90s Nick", "sesame": "Classic Sesame Street", "chan83": "Channel 83", "search": "Search", "home": "Home"}
 VIZ = ("bars", "spectrum", "scope", "waves", "freqs", "off")
 
 def _q(sql, args=()):
@@ -88,8 +88,8 @@ def t_player(cfg, text, m):
     else: cmd = "fullscreen"
     return _res({"pause": "Toggling pause.", "stop": "Stopping.", "next": "Next in the queue.", "mute": "Toggling mute.", "fullscreen": "Toggling fullscreen."}.get(cmd, f"Seeking {cmd.split(':')[1]} seconds." if cmd.startswith("seek") else "Volume adjusted."), actions=[{"type": "player", "cmd": cmd}])
 
-@tool("go_lane", "Open a lane: Home, Public Domain, NAS, YouTube, Music, Toon Town, Channel 83", ["open public domain", "go to toon town", "take me home"],
-      r"^(open|go to|go|show( me)?|take me( to)?|switch to|bring up)\s+(the\s+)?(home|public domain|pd|nas|my nas|the nas|youtube|yt|music|toon town|toontown|cartoons|channel 83|search)\s*(lane|page|section)?$")
+@tool("go_lane", "Open a lane: Home, Public Domain, NAS, Music, Toon Town, Channel 83", ["open public domain", "go to toon town", "take me home"],
+      r"^(open|go to|go|show( me)?|take me( to)?|switch to|bring up)\s+(the\s+)?(home|public domain|pd|nas|my nas|the nas|music|toon town|toontown|cartoons|channel 83|search)\s*(lane|page|section)?$")
 def t_go(cfg, text, m):
     lane = _lane_in(text.lower()) or "home"
     return _res(f"Opening {LANE_LABEL.get(lane, lane)}.", actions=[{"type": "browse", "lane": lane, "path": []}, {"type": "close"}])
@@ -126,7 +126,7 @@ def t_play(cfg, text, m):
         sh = shows[0]; n = _q("SELECT COUNT(*) AS n FROM items WHERE show_uid=? AND verified=1 AND blocked=0", (sh["uid"],))[0]["n"]
         return _res(f"{sh['title']} is a series ({n} playable episodes) - starting a random one and opening the show page.", [], [{"type": "browse", "lane": sh["source"], "path": ["show", sh["uid"]]}, {"type": "chip", "id": "action:block"}, {"type": "close"}])
     rows = _title_rows(title)
-    if not rows: return _res(f"I don't have anything called \"{title}\" in the library. I can search archive.org or YouTube for it.", [_btn("ask", f"Find {title} on archive.org", query=f"find me {title}"), _btn("ask", f"Find {title} on YouTube", query=f"youtube {title}")])
+    if not rows: return _res(f"I don't have anything called \"{title}\" in the library. I can search archive.org for it.", [_btn("ask", f"Find {title} on archive.org", query=f"find me {title}"), _btn("ask", f"Find {title} on YouTube", query=f"youtube {title}")])
     exact = [r for r in rows if r["title"].lower() == title.lower()]
     top = exact[0] if exact else rows[0]
     if len(rows) == 1 or exact:
@@ -186,17 +186,6 @@ def _nas_roots():
         except Exception: pass
     return sorted(x for x in roots if os.path.isdir(x))
 
-@tool("youtube_channel", "Add or remove a YouTube channel", ["add the channel @veritasium", "remove channel veritasium", "my channels"],
-      r"^(add|subscribe( to)?|follow)\s+(the\s+)?(youtube\s+)?channel\s+(.+)$", r"^(remove|unsubscribe( from)?|unfollow|delete)\s+(the\s+)?(youtube\s+)?channel\s+(.+)$", r"^(my|show( me)?( my)?|list( my)?|manage) (youtube )?channels$")
-def t_ytchan(cfg, text, m):
-    t = text.lower()
-    if re.match(r"^(my|show|list|manage)", t): return _res("Here are your channels.", actions=[{"type": "browse", "lane": "youtube", "path": ["manage", "1"]}, {"type": "close"}])
-    handle = m.group(5).strip(" .")
-    if re.match(r"^(remove|unsubscribe|unfollow|delete)", t):
-        rows = _q("SELECT channel_id,title,handle FROM yt_channels WHERE lower(title) LIKE ? OR lower(handle) LIKE ?", (f"%{handle.lower().lstrip('@')}%", f"%{handle.lower().lstrip('@')}%"))
-        if not rows: return _res(f"No saved channel matches \"{handle}\".", actions=[{"type": "browse", "lane": "youtube", "path": ["manage", "1"]}])
-        return _res(f"Removing {rows[0]['title'] or rows[0]['handle']}.", actions=[{"type": "browse", "lane": "youtube", "path": ["manage", "1"]}, {"type": "chip", "id": f"action:rmchan|{rows[0]['channel_id']}"}])
-    return _res(f"Adding {handle} - reading its latest 30 videos. They will show as Check until each passes the decode test.", actions=[{"type": "browse", "lane": "youtube", "path": []}, {"type": "ytadd", "text": handle}, {"type": "close"}])
 
 @tool("music", "Play music by artist or album, shuffle your music, pick a visualizer", ["play some music", "play music by Miles Davis", "shuffle my music", "visualizer spectrum"],
       r"^(play|put on)\s+(some\s+)?(music|songs|tunes)(\s+by\s+(.+))?$", r"^(play|put on)\s+(the album|album)\s+(.+)$", r"^(shuffle|random)\s+(my\s+)?(music|songs|tracks)$", r"^(visuali[sz]er|viz)\s+(bars|spectrum|scope|waves|freqs|off)$", r"^(turn|switch) (the )?visuali[sz]er (on|off)$")

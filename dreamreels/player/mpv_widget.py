@@ -79,13 +79,10 @@ class MpvObject(QQuickFramebufferObject):
         super().__init__(parent)
         self.setMirrorVertically(True)
         # the actual mpv player — vo=libmpv so it renders through our FBO, not its own window
-        from ..core.tools import ytdlp_path
-        _yt = None   # v3: YouTube removed; mpv never runs yt-dlp
         self.mpv = mpv.MPV(
             vo="libmpv",
             hwdec="auto-safe",
-            ytdl=bool(_yt),  # YouTube lane: mpv resolves via the NEWEST yt-dlp on the machine (stale binaries 403)
-            **({"script_opts": f"ytdl_hook-ytdl_path={_yt}"} if _yt else {}),
+            ytdl=False,   # v3: no YouTube, mpv never runs yt-dlp
             user_agent="DreamReels/2.1 (+github.com/indicaindependent/dreamreels)",
             keep_open="no",
             cache="yes",
@@ -114,8 +111,6 @@ class MpvObject(QQuickFramebufferObject):
             "stream-buffer-size": "4MiB",
             "audio-channels": "auto-safe",
             "audio-pitch-correction": "yes",
-            "ytdl-format": "bestvideo[height<=2160]+bestaudio/best",
-            "ytdl-raw-options": "js-runtimes=node",   # Phase D: same runtime fix as core.tools.yt_direct_url
             "background": "color",                    # transparent visualizer output over black, never the checkerboard tiles
             "background-color": "#000000",
         }
@@ -132,7 +127,7 @@ class MpvObject(QQuickFramebufferObject):
         log.info("mpv tuning applied: %s", ", ".join(applied))
         if rejected: log.warning("mpv tuning REJECTED by this libmpv: %s", "; ".join(rejected))
         self.onUpdate.connect(self.update, Qt.QueuedConnection)
-        log.info("libmpv %s ready (vo=libmpv, ytdl=%s)", getattr(mpv, "MPV_VERSION", "?"), bool(_yt))
+        log.info("libmpv %s ready (vo=libmpv)", getattr(mpv, "MPV_VERSION", "?"))
         @self.mpv.event_callback("end-file")
         def _end(ev):
             try: d = ev.as_dict() if hasattr(ev, "as_dict") else {}

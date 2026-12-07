@@ -41,7 +41,7 @@ Window {
         Text { id: title; text: wiz.stepTitle; color: theme.text; font.family: theme.fontDisplay; font.weight: Font.Bold; font.pixelSize: 54 * ui.s }
         Text { anchors.left: title.right; anchors.leftMargin: 20 * ui.s; anchors.baseline: title.baseline; text: "step " + (wiz.index + 1) + " of " + wiz.count; color: theme.muted; font.family: theme.fontBody; font.pixelSize: 24 * ui.s }
         Loader { id: body; anchors.top: title.bottom; anchors.topMargin: 36 * ui.s; width: parent.width; height: parent.height - y
-            sourceComponent: wiz.stepId === "welcome" ? welcome : wiz.stepId === "sources" ? sources : wiz.stepId === "pd" ? pd : wiz.stepId === "strict" ? strict : wiz.stepId === "chan83" ? chan83 : wiz.stepId === "toontown" ? toontown : wiz.stepId === "nas" ? nas : wiz.stepId === "youtube" ? youtube : wiz.stepId === "tmdb" ? tmdb : wiz.stepId === "skin" ? skin : wiz.stepId === "user" ? user : wiz.stepId === "shortcuts" ? shortcuts : wiz.stepId === "summary" ? summary : done }
+            sourceComponent: wiz.stepId === "welcome" ? welcome : wiz.stepId === "sources" ? sources : wiz.stepId === "pd" ? pd : wiz.stepId === "strict" ? strict : wiz.stepId === "chan83" ? chan83 : wiz.stepId === "toontown" ? toontown : wiz.stepId === "nas" ? nas : wiz.stepId === "tmdb" ? tmdb : wiz.stepId === "skin" ? skin : wiz.stepId === "user" ? user : wiz.stepId === "shortcuts" ? shortcuts : wiz.stepId === "summary" ? summary : done }
     }
     // nav
     Row { anchors.right: parent.right; anchors.rightMargin: ui.safe + 300 * ui.s; anchors.bottom: parent.bottom; anchors.bottomMargin: 60 * ui.s; spacing: 18 * ui.s
@@ -86,10 +86,6 @@ Window {
                         Text { text: modelData.ip + (modelData.comment ? "  ·  " + modelData.comment : "") + (modelData.auth === "required" ? "  ·  needs a login" : ""); color: theme.muted; font.family: theme.fontBody; font.pixelSize: 20 * ui.s } } }
                 MouseArea { anchors.fill: parent; onClicked: wiz.toggleShare(modelData.key) } } }
         Text { visible: !wiz.nasScanning && wiz.nasHosts.length === 0; width: parent.width; text: "No SMB servers answered on this network. Check the NAS is on and shares are enabled (SMB 2 or 3). You can rerun this from Settings later."; color: theme.muted; wrapMode: Text.WordWrap; font.family: theme.fontBody; font.pixelSize: 24 * ui.s } } }
-    Component { id: youtube; Column { spacing: 16 * ui.s; width: parent.width
-        Rectangle { width: parent.width; height: 320 * ui.s; radius: theme.radius; color: theme.surface; border.width: 1; border.color: Qt.rgba(1,1,1,0.10)
-            TextArea { anchors.fill: parent; anchors.margins: 16 * ui.s; text: wiz.handlesText; placeholderText: "@handle or https://youtube.com/@handle, one per line"; color: theme.text; placeholderTextColor: theme.muted; font.family: theme.fontBody; font.pixelSize: 26 * ui.s; wrapMode: TextEdit.Wrap; background: null; onEditingFinished: wiz.setHandlesText(text) } }
-        Text { width: parent.width; text: wiz.handlesText.split("\n").filter(function(x){return x}).length + " channel(s) recognised. Health check and tool install happen in the build step; the lane shows Repair YouTube if it ever breaks."; color: theme.muted; wrapMode: Text.WordWrap; font.family: theme.fontBody; font.pixelSize: 22 * ui.s } } }
     Component { id: tmdb; Column { spacing: 16 * ui.s; width: parent.width
         Rectangle { width: parent.width; height: 80 * ui.s; radius: theme.radius; color: theme.surface; border.width: 1; border.color: Qt.rgba(1,1,1,0.10)
             TextField { anchors.fill: parent; anchors.margins: 10 * ui.s; text: wiz.tmdbToken; placeholderText: "Paste your TMDB Read Access Token (starts with eyJ...)"; color: theme.text; placeholderTextColor: theme.muted; font.family: theme.fontBody; font.pixelSize: 26 * ui.s; background: null; onEditingFinished: wiz.setTmdbToken(text) } }

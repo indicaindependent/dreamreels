@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dreamreels"
 version = "2.1.0"
-description = "DreamReels - a forkable 10-foot home media player with Dreamy, public-domain cinema, your NAS, and an ad-free YouTube lane."
+description = "DreamReels - a 10-foot home media player with Dreamy, public-domain cinema, classic TV and your own NAS."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -15,7 +15,6 @@ dependencies = [
   "mutagen>=1.47",
   "zeroconf>=0.132",
   "qrcode>=7.4",
-  "yt-dlp>=2026.6.1",
 ]
 
 [project.optional-dependencies]

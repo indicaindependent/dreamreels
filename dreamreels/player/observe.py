@@ -100,7 +100,7 @@ class Observatory:
     def system_facts(self) -> dict:
         f = {"python": platform.python_version(), "kernel": platform.release(), "session": os.environ.get("XDG_SESSION_TYPE"),
              "qpa": os.environ.get("QT_QPA_PLATFORM"), "wayland": os.environ.get("WAYLAND_DISPLAY"), "user": os.environ.get("USER")}
-        for k, cmd in {"mpv": ["mpv", "--version"], "ffmpeg": ["ffmpeg", "-version"], "yt_dlp": ["yt-dlp", "--version"]}.items():
+        for k, cmd in {"mpv": ["mpv", "--version"], "ffmpeg": ["ffmpeg", "-version"]}.items():
             try: f[k] = subprocess.run(cmd, capture_output=True, text=True, timeout=5).stdout.splitlines()[0][:120]
             except Exception as e: f[k] = f"ERR {e.__class__.__name__}"
         try:

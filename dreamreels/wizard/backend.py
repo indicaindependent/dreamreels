@@ -22,7 +22,6 @@ STEPS = [  # id, title, Dreamy pose, Dreamy line
     ("chan83", "Channel 83", "point", "Anthology television: the strange, the suspenseful, the black-and-white. Which shows do you want mapped?"),
     ("toontown", "Toon Town", "celebrate", "Classic cartoons by studio. Pick the ones you want and I'll map every short."),
     ("nas", "Your NAS", "think", "I'll look around your network for shared drives. Pick the ones with your movies and music. Mounting happens in the final step, with your password."),
-    ("youtube", "YouTube", "point", "Paste the channels you follow, one @handle per line. I play them with a native player: there is no ad client to inject into, so there are no ads. This lane depends on tools that break when YouTube changes; I'll show you a health check."),
     ("tmdb", "Movie database key", "think", "Posters and descriptions come from TMDB. It's free: get a Read Access Token at themoviedb.org/settings/api and paste it here. You can skip and add it later."),
     ("skin", "Choose a look", "celebrate", "Three skins. Pick the one that feels like your living room."),
     ("shortcuts", "Shortcuts", "think", "I'll put DreamReels in your Start menu and on your Desktop. I can also start it each time you sign in to Windows.")
@@ -180,7 +179,6 @@ class WizardBackend(QObject):
         if self.sel["chan83"]: L.append(("Channel 83", f"{len(self.chan83)} shows, episodes pre-mapped"))
         if self.sel["toontown"]: L.append(("Toon Town", f"{len(self.toon)} studios"))
         if self.sel["nas"]: L.append(("NAS", f"{len(self.nas_picked)} share(s) → /etc/fstab automount (root step)"))
-        if self.sel["youtube"]: L.append(("YouTube", f"{len(self.handles)} channel(s); tools installed + health-checked (root step)"))
         L.append(("TMDB", "token set" if self.tmdb else "not set (text tiles until you add one)"))
         L.append(("Skin", self.theme))
         if IS_WINDOWS: L.append(("Shortcuts", "Start menu + Desktop" + (" + start when I sign in" if self.start_at_login else "")))

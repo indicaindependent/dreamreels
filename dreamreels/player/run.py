@@ -113,7 +113,7 @@ def main(cfg: dict, argv=None) -> int:
     if shot:
         w, h = (int(x) for x in a.size.lower().split("x")); win.setWidth(w); win.setHeight(h)
         win.setProperty("zone", a.zone)
-        if a.lane: backend.loadLane(a.lane); win.setProperty("topIdx", ["home","pd","chan83","toontown","nas","youtube","music"].index(a.lane) if a.lane in ("pd","chan83","toontown","nas","youtube","music") else 0)
+        if a.lane: backend.loadLane(a.lane); win.setProperty("topIdx", ["home","pd","chan83","toontown","nas","music"].index(a.lane) if a.lane in ("pd","chan83","toontown","nas","music") else 0)
         def grab():
             img = win.grabWindow(); ok = img.save(a.screenshot); print(("saved " if ok else "FAILED ") + a.screenshot, img.width(), img.height()); app.exit(0 if ok else 3)
         QTimer.singleShot(a.after, grab)

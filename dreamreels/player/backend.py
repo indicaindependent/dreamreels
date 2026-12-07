@@ -171,10 +171,6 @@ class Backend(QObject):
             for kind, label in (("movie", "Movies"), ("episode", "TV"), ("video", "Videos"), ("track", "Music")):
                 add(f"nas:{kind}", label, self._items("SELECT * FROM items WHERE source='nas' AND kind=? AND blocked=0 ORDER BY title LIMIT 200", (kind,)))
             add("nas:recent", "Recently added", self._items("SELECT * FROM items WHERE source='nas' AND blocked=0 AND trailer=0 ORDER BY added DESC LIMIT 40"))
-        elif lane == "youtube":
-            add("yt:latest", "Latest", self._items("SELECT * FROM items WHERE source='youtube' AND blocked=0 ORDER BY added DESC LIMIT 60"))
-            for ch, in self._q("SELECT DISTINCT director FROM items WHERE source='youtube' AND director IS NOT NULL AND director!='' ORDER BY director"):
-                add(f"yt:{ch}", ch, self._items("SELECT * FROM items WHERE source='youtube' AND director=? AND blocked=0 ORDER BY added DESC LIMIT 60", (ch,)))
         elif lane == "music":
             add("music:all", "All tracks", self._items("SELECT * FROM items WHERE (source='music' OR kind='track') AND blocked=0 ORDER BY title LIMIT 300"))
         if not rails: rails.append({"id": f"{lane}:empty", "label": {"pd": "Public Domain", "chan83": "Channel 83", "toontown": "Toon Town", "gameshow": "Game Shows", "nick90s": "90s Nick", "sesame": "Classic Sesame Street", "nas": "NAS", "youtube": "YouTube", "music": "Music"}.get(lane, lane) + " - nothing here yet", "model": self._model("empty", [])})
@@ -247,7 +243,6 @@ class Backend(QObject):
             if lane == "pd": self._browse_pd(path)
             elif lane in ("chan83", "toontown", "gameshow", "nick90s", "sesame"): self._browse_show_lane(lane, path)
             elif lane == "nas": self._browse_nas(path)
-            elif lane == "youtube": self._browse_youtube(path)
             elif lane == "music": self._browse_music(path)
             elif lane == "search": self._search(path[0] if path else "")
             else: self.loadHome(); self._set_page("home", [], "", rails=self._rails)
@@ -423,72 +418,6 @@ class Backend(QObject):
         crumbs = ["NAS"] + [p for p in cur.split("/") if p][2:]
         self._set_page("nas", path, f"{os.path.basename(cur) or cur}  ({len(dirs)} folders, {len(files)} files)", [row0, row1], self._grid("nas:dir", its) if its else [{"id": "nas:nofiles", "label": "No media files here - open a folder above", "model": self._model("empty", [])}], view="grid", crumbs=crumbs)
 
-    # ---- YOUTUBE ----------------------------------------------------------------------------------------
-    def _yt(self, args, timeout=60):
-        import subprocess, json as _j
-        from ..core.tools import ytdlp_path
-        exe = ytdlp_path() or "yt-dlp"
-        out = subprocess.run([exe, "-J", "--flat-playlist", "--no-warnings", "--quiet", *args], capture_output=True, text=True, timeout=timeout)
-        if out.returncode != 0: raise RuntimeError((out.stderr or "yt-dlp failed").strip().splitlines()[-1][:160])
-        return _j.loads(out.stdout or "{}")
-    def _yt_upsert(self, entries, channel_title=None):
-        c = dbmod.connect(); n = 0
-        try:
-            for e in entries or []:
-                vid = e.get("id");
-                if not vid or e.get("_type") not in (None, "url", "video"): continue
-                url = e.get("url") or e.get("webpage_url") or f"https://www.youtube.com/watch?v={vid}"
-                if "youtube.com/watch" not in url and "youtu.be" not in url: url = f"https://www.youtube.com/watch?v={vid}"
-                thumb = None
-                for t in (e.get("thumbnails") or [])[::-1]:
-                    if t.get("url"): thumb = t["url"]; break
-                c.execute("INSERT INTO items(uid,source,kind,ext_id,title,title_raw,director,blurb,poster,stream_url,verified,added) VALUES(?,?,?,?,?,?,?,?,?,?,0,?) ON CONFLICT(uid) DO UPDATE SET title=excluded.title, poster=COALESCE(excluded.poster, items.poster), director=COALESCE(excluded.director, items.director)",
-                          (f"yt:{vid}", "youtube", "video", vid, e.get("title") or vid, e.get("title"), channel_title or e.get("channel") or e.get("uploader"), e.get("description"), thumb, url, time.time())); n += 1
-            c.commit()
-        finally: c.close()
-        return n
-    def _browse_youtube(self, path):
-        f = dict(zip(path[0::2], path[1::2]))
-        chans = self._q("SELECT channel_id,handle,title FROM yt_channels ORDER BY title")
-        row0 = [self._chip("input:ytsearch", "Search YouTube", kind="action"), self._chip("input:ytadd", "+ Add channel", kind="action"), self._chip("go:youtube|manage|1", "Manage channels", kind="nav")]
-        row1 = [self._chip(f"chan:{cid}", t or h or cid) for cid, h, t in chans]
-        if f.get("manage"):
-            row1 = [self._chip(f"action:rmchan|{cid}", f"Remove {t or h}", kind="danger") for cid, h, t in chans]
-            self._set_page("youtube", path, f"My channels  ({len(chans)})  -  pick one to remove it", [row0, row1], [{"id": "yt:hint", "label": "Channels are polled for their latest 30 videos", "model": self._model("empty", [])}]); return
-        if "chan" in f:
-            ch = next((c for c in chans if c[0] == f["chan"]), None); t = (ch[2] or ch[1]) if ch else f["chan"]
-            its = self._items("SELECT * FROM items WHERE source='youtube' AND director=? AND blocked=0 ORDER BY added DESC LIMIT 120", (t,))
-            self._set_page("youtube", path, f"{t}  ({len(its)})", [row0, row1], self._grid("yt:chan", its), view="grid"); return
-        if "q" in f:
-            its = self._items("SELECT * FROM items WHERE source='youtube' AND (title LIKE ? OR blurb LIKE ?) AND blocked=0 ORDER BY added DESC LIMIT 60", (f"%{f['q']}%", f"%{f['q']}%"))
-            self._set_page("youtube", path, f"YouTube: {f['q']}  ({len(its)})", [row0, row1], self._grid("yt:q", its), view="grid"); return
-        rails = []
-        its = self._items("SELECT * FROM items WHERE source='youtube' AND blocked=0 ORDER BY added DESC LIMIT 60")
-        if its: rails.append({"id": "yt:latest", "label": "Latest", "model": self._model("yt:latest", its)})
-        for cid, h, t in chans:
-            its = self._items("SELECT * FROM items WHERE source='youtube' AND director=? AND blocked=0 ORDER BY added DESC LIMIT 40", (t or h,))
-            if its: rails.append({"id": f"yt:{cid}", "label": t or h, "model": self._model(f"yt:{cid}", its)})
-        self._set_page("youtube", [], "YouTube  -  best effort: a result plays only after it passes the decode check", [row0, row1], rails or [{"id": "yt:empty", "label": "Search or add a channel to get started", "model": self._model("empty", [])}])
-    def _yt_search_async(self, q):
-        self.toast.emit(f"Searching YouTube for {q}...")
-        def work():
-            try:
-                data = self._yt([f"ytsearch12:{q}"]); n = self._yt_upsert(data.get("entries"))
-                self._post(lambda: (self.toast.emit(f"{n} results"), self.browseLane("youtube", ["q", q])))
-            except Exception as e: self._post(lambda: self.toast.emit(f"YouTube search failed: {e}"))
-        threading.Thread(target=work, daemon=True).start()
-    def _yt_add_async(self, text):
-        t = text.strip(); url = t if t.startswith("http") else f"https://www.youtube.com/{t if t.startswith('@') else '@' + t}"
-        self.toast.emit("Reading channel...")
-        def work():
-            try:
-                data = self._yt(["--playlist-items", "1:30", url.rstrip("/") + ("/videos" if "/videos" not in url else "")], timeout=90)
-                title = data.get("channel") or data.get("uploader") or data.get("title") or t; cid = data.get("channel_id") or data.get("uploader_id") or t
-                n = self._yt_upsert(data.get("entries"), channel_title=title)
-                c = dbmod.connect(); c.execute("INSERT OR REPLACE INTO yt_channels(channel_id,handle,title,avatar,added,last_poll) VALUES(?,?,?,?,?,?)", (cid, t, title, None, time.time(), time.time())); c.commit(); c.close()
-                self._post(lambda: (self.toast.emit(f"Added {title} ({n} videos)"), self.browseLane("youtube", ["chan", cid])))
-            except Exception as e: self._post(lambda: self.toast.emit(f"Could not add channel: {e}"))
-        threading.Thread(target=work, daemon=True).start()
 
     # ---- MUSIC -----------------------------------------------------------------------------------------
     def _browse_music(self, path):
@@ -623,8 +552,6 @@ class Backend(QObject):
         text = (text or "").strip()
         if not text: return
         if kind == "search": self._search(text)
-        elif kind == "ytsearch": self._yt_search_async(text)
-        elif kind == "ytadd": self._yt_add_async(text)
     def _action(self, lane, path, val):
         act, _, arg = val.partition("|")
         if act == "musicscan": return self._music_scan_async()
@@ -639,10 +566,6 @@ class Backend(QObject):
                         if name.lower().endswith(self.VIDEO_EXT + self.AUDIO_EXT): self._fs_item(os.path.join(dp, name)); n += 1
                 self._post(lambda: (self.toast.emit(f"Indexed {n} files"), self.browseLane("nas", path)))
             threading.Thread(target=work, daemon=True).start(); return
-        if act == "rmchan":
-            ch = self._q("SELECT title,handle FROM yt_channels WHERE channel_id=?", (arg,))
-            c = dbmod.connect(); c.execute("DELETE FROM yt_channels WHERE channel_id=?", (arg,)); c.commit(); c.close()
-            self.toast.emit(f"Removed {ch[0][0] if ch else arg}"); return self.browseLane("youtube", ["manage", "1"])
         if act in ("shuffle", "block"):
             import random
             uids = [u for (u,) in self._q({"chan83": "SELECT uid FROM items WHERE source='chan83' AND verified=1 AND blocked=0", "gameshow": "SELECT uid FROM items WHERE source='gameshow' AND verified=1 AND blocked=0", "nick90s": "SELECT uid FROM items WHERE source='nick90s' AND verified=1 AND blocked=0", "sesame": "SELECT uid FROM items WHERE source='sesame' AND verified=1 AND blocked=0", "toontown": "SELECT uid FROM items WHERE source='toontown' AND verified=1 AND blocked=0", "music": "SELECT uid FROM items WHERE kind='track' AND blocked=0"}.get(lane, "SELECT uid FROM items WHERE verified=1 AND blocked=0 AND source=?"), () if lane in ("chan83", "toontown", "music") else (lane,))]

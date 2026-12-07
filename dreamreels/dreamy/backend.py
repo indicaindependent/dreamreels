@@ -56,14 +56,6 @@ class DreamyBackend(QObject):
             try:
                 row = c.execute("SELECT * FROM items WHERE uid=?", (uid,)).fetchone()
                 if not row: self._post(lambda _a=(uid, False, "gone"): self.verified.emit(*_a)); return
-                if row["source"] == "youtube":
-                    from ..core.tools import yt_direct_url
-                    try: direct = yt_direct_url(row["stream_url"])
-                    except Exception as e: direct = None; note = f"yt-dlp: {str(e)[:80]}"
-                    ok, note, dur = ia.verify_decode(direct, frames=24, timeout=90) if direct else (False, note, 0)
-                    if ok: c.execute("UPDATE items SET verified=1,verified_at=?,verify_note=?,runtime_min=? WHERE uid=?", (time.time(), note, int(dur // 60) or None, uid))
-                    else: c.execute("UPDATE items SET verified=0,verified_at=?,verify_note=? WHERE uid=?", (time.time(), note, uid))
-                    c.commit(); self._post(lambda _a=(uid, ok, note): self.verified.emit(*_a)); return
                 meta = ia.ia_meta(row["ia_id"]); cands = [x for x in ia.candidates(meta, row["ia_id"]) if not x["part"]][:3]; note = "no candidate files"
                 for cand in cands:
                     ok0, _ = ia.prefilter(cand["url"])
